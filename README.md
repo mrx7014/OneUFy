@@ -179,11 +179,9 @@ OneUFy currently provides Icon Pack and Signal styles through the Customizer, wh
 OneUFy is provided as-is. SystemUI customization can affect device stability, and compatibility is not guaranteed across every Samsung device or software version. Make a backup, keep your root manager accessible, and learn how to disable or remove the module before experimenting.
 
 ## Credits
-
 Created and maintained by [MRX7014](https://github.com/mrx7014).
+Big Thanks For [ZG089](https://github.com/ZG089).
 
 ## Links
-
-- [GitHub Repository](https://github.com/mrx7014/OneUFy)
 - [Releases](https://github.com/mrx7014/OneUFy/releases)
 - [Issues](https://github.com/mrx7014/OneUFy/issues)
