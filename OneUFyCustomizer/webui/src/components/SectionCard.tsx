@@ -71,7 +71,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                 </span>
               ) : (
                 <span>
-                  {displayItems.length} styles • Selected: <strong>{state.selectedName || 'Default'}</strong>
+                  {displayItems.length} apps • Selected: <strong>{state.selectedName || 'None'}</strong>
                 </span>
               )}
             </p>
@@ -111,7 +111,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
             onClick={() => setIsExpanded(false)}
             aria-label="Collapse section"
           >
-            <span>Hide styles</span>
+            <span>Hide apps</span>
             <ChevronUp size={16} />
           </button>
         </div>
@@ -121,7 +121,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           onClick={() => setIsExpanded(true)}
           aria-label="Expand section"
         >
-          <span>Show all {displayItems.length} styles</span>
+          <span>Show all {displayItems.length} apps</span>
           <ChevronDown size={16} />
         </button>
       )}

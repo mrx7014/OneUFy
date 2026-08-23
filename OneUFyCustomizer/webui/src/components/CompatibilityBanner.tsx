@@ -5,7 +5,7 @@ interface CompatibilityBannerProps {
   oneUiVersion: string;
 }
 
-const STORAGE_KEY = 'oneufy_legacy_banner_dismissed';
+const STORAGE_KEY = 'oneufy_lsposed_banner_dismissed';
 
 export const CompatibilityBanner: React.FC<CompatibilityBannerProps> = ({ oneUiVersion }) => {
   const [dismissed, setDismissed] = useState<boolean>(true);
@@ -41,7 +41,7 @@ export const CompatibilityBanner: React.FC<CompatibilityBannerProps> = ({ oneUiV
         <div className="compat-banner-text">
           <span className="compat-title">{oneUiVersion || 'One UI 7+'} Mode Active</span>
           <span className="compat-desc">
-            Showing exclusive One UI 7+ status overlays. Older legacy elements are hidden.
+            Styles are installed as LSPosed apps and applied by restarting SystemUI.
           </span>
         </div>
       </div>

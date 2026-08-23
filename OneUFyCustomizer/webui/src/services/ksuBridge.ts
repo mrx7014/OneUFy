@@ -110,9 +110,8 @@ export function initWindowInsets(): void {
 
 // In-memory simulation state for browser previews
 const mockStorage: Record<string, string> = {
-  'Wifi-Icons/.on': 'true',
-  'Wifi-Icons/.selected': 'ios-wifi.apk',
-  'system/product/overlay/ios-wifi.apk': 'present',
+  'assets/Wifi/.on': 'true',
+  'assets/Wifi/.selected': 'OneUFy-AirrO-Wifi.apk',
 };
 
 async function mockExec(command: string): Promise<ExecResult> {
@@ -142,30 +141,26 @@ async function mockExec(command: string): Promise<ExecResult> {
     return { errno: exists ? 0 : 1, stdout: '', stderr: '' };
   }
 
-  // Directory listing
-  if (command.includes('ls') && command.includes('system/product/overlay')) {
-    const applied = Object.keys(mockStorage)
-      .filter((k) => k.startsWith('system/product/overlay/'))
-      .map((k) => k.replace('system/product/overlay/', ''))
-      .join('\n');
-    return { errno: 0, stdout: applied, stderr: '' };
+  // Directory listing for the new installable LSPosed APK folders
+  if (command.includes('ls') && command.includes('/assets/')) {
+    return { errno: 0, stdout: '', stderr: '' };
   }
 
   // Touch .on or write .selected
   if (command.includes('touch') || command.includes('echo')) {
     if (command.includes('.on')) {
-      if (command.includes('Wifi-Icons')) mockStorage['Wifi-Icons/.on'] = 'true';
-      if (command.includes('Signal-Icons')) mockStorage['Signal-Icons/.on'] = 'true';
-      if (command.includes('Icon-Packs')) mockStorage['Icon-Packs/.on'] = 'true';
+      if (command.includes('assets/Wifi')) mockStorage['assets/Wifi/.on'] = 'true';
+      if (command.includes('assets/Signal')) mockStorage['assets/Signal/.on'] = 'true';
+      if (command.includes('assets/IconPack')) mockStorage['assets/IconPack/.on'] = 'true';
     }
     return { errno: 0, stdout: '', stderr: '' };
   }
 
   // Remove .on or rm file
   if (command.includes('rm -f') || command.includes('rm -rf')) {
-    if (command.includes('Wifi-Icons/.on')) delete mockStorage['Wifi-Icons/.on'];
-    if (command.includes('Signal-Icons/.on')) delete mockStorage['Signal-Icons/.on'];
-    if (command.includes('Icon-Packs/.on')) delete mockStorage['Icon-Packs/.on'];
+    if (command.includes('assets/Wifi/.on')) delete mockStorage['assets/Wifi/.on'];
+    if (command.includes('assets/Signal/.on')) delete mockStorage['assets/Signal/.on'];
+    if (command.includes('assets/IconPack/.on')) delete mockStorage['assets/IconPack/.on'];
     return { errno: 0, stdout: '', stderr: '' };
   }
 

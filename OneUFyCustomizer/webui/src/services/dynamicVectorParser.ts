@@ -1,4 +1,3 @@
-import extractedVectors from '../data/extractedVectors.json';
 import { OverlayItem } from '../types';
 import { execCommand, isKsuEnvironment } from './ksuBridge';
 
@@ -18,9 +17,7 @@ export interface ExtractedVector {
   paths: SvgPathData[];
 }
 
-const precompiledVectors = extractedVectors as Record<string, ExtractedVector>;
-
-// Specific clean display name overrides
+// Specific clean display name overrides for legacy names; new APK names are formatted dynamically.
 const EXACT_NAMES: Record<string, string> = {
   'wifi5.apk': 'WIFI 5 OneUI 7+',
   'wifi6.apk': 'WIFI 6 OneUI 7+',
@@ -43,7 +40,7 @@ export function formatApkDisplayName(filename: string): string {
 
   let name = filename
     .replace(/\.apk$/i, '')
-    .replace(/-(?:wifi|signal|pack)$/i, '')
+    .replace(/-(?:wifi|signal|pack|iconpack)$/i, '')
     .replace(/[_\-]+/g, ' ')
     .trim();
 
@@ -226,7 +223,7 @@ export function parseVectorXml(buf: Uint8Array): ExtractedVector | null {
   }
 }
 
-// Retrieve or dynamically extract & cache vector SVG for an overlay item
+// Retrieve or dynamically extract & cache vector SVG for an installable LSPosed APK
 export async function getVectorForOverlay(item: OverlayItem): Promise<ExtractedVector | null> {
   const cacheKey = `oneufy_svg_cache_${item.filename}`;
 
@@ -243,23 +240,10 @@ export async function getVectorForOverlay(item: OverlayItem): Promise<ExtractedV
     // Ignore storage read errors
   }
 
-  // 2. Check bundled precompiled vectors
-  if (precompiledVectors[item.filename]) {
-    const vector = precompiledVectors[item.filename];
-    try {
-      localStorage.setItem(cacheKey, JSON.stringify(vector));
-    } catch {
-      // Ignore storage write errors
-    }
-    return vector;
-  }
-
-  // 3. Dynamic on-device shell extraction if running in root environment
+  // Dynamic on-device shell extraction if running in root environment
   if (isKsuEnvironment()) {
     try {
-      const folder = item.category === 'wifi' ? 'Wifi-Icons' :
-                     item.category === 'signal' ? 'Signal-Icons' :
-                     item.category === 'icons' ? 'Icon-Packs' : 'OneUI-7';
+      const folder = item.folderName;
 
       const script = `
 MODDIR="/data/adb/modules/OneUFy"
@@ -267,8 +251,17 @@ MODDIR="/data/adb/modules/OneUFy"
 APK="$MODDIR/assets/${folder}/${item.filename}"
 
 if [ -f "$APK" ]; then
-  DRAWABLE=$(unzip -l "$APK" "res/drawable/*.xml" 2>/dev/null | grep -E 'stat_sys_wifi_signal_4|stat_sys_signal_5|stat_sys_signal_4|sec_stat_sys_alarm|stat_sys_alarm|Icon.xml' | awk '{print $4}' | head -n 1)
-  [ -z "$DRAWABLE" ] && DRAWABLE=$(unzip -l "$APK" "res/drawable/*.xml" 2>/dev/null | awk '{print $4}' | grep '\\.xml$' | head -n 1)
+  DRAWABLE=""
+  for CANDIDATE in \
+    res/drawable/stat_sys_signal_4.xml \
+    res/drawable/stat_sys_wifi_signal_4.xml \
+    res/drawable/stat_sys_signal_3.xml \
+    res/drawable/stat_sys_wifi_signal_3.xml \
+    res/drawable/stat_sys_signal_5.xml \
+    res/drawable/stat_sys_wifi_signal_5.xml; do
+    if unzip -Z1 "$APK" 2>/dev/null | grep -Fxq "$CANDIDATE"; then DRAWABLE="$CANDIDATE"; break; fi
+  done
+  [ -z "$DRAWABLE" ] && DRAWABLE=$(unzip -Z1 "$APK" 2>/dev/null | grep -E '^res/drawable(-[^/]*)?/(stat_sys_signal|stat_sys_wifi_signal)_[0-9]+\\.xml$' | head -n 1)
   if [ -n "$DRAWABLE" ]; then
     unzip -p "$APK" "$DRAWABLE" | base64 | tr -d '\\r\\n'
   fi

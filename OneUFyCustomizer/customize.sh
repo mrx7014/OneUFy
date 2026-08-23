@@ -37,7 +37,7 @@ ui_print " - Version: $ONEUI"
 ui_print "*************************************************"
 
 # Prepare overlay mount point and webroot directory with standard permissions
-mkdir -p "$MODPATH/system/product/overlay" "$MODPATH/webroot"
+"$MODPATH/webroot"
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm_recursive "$MODPATH/webroot" 0 0 0755 0644
 find "$MODPATH" -type f -name "*.sh" -exec chmod 0755 {} \; 2>/dev/null

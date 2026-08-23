@@ -1,11 +1,13 @@
 export type OverlayCategory = 'wifi' | 'signal' | 'icons';
 
+export type AssetFolder = 'Wifi' | 'Signal' | 'IconPack';
+
 export interface OverlayItem {
   id: string;
   name: string;
   category: OverlayCategory;
   filename: string;
-  folderName: 'Wifi-Icons' | 'Signal-Icons' | 'Icon-Packs' | 'OneUI-7';
+  folderName: AssetFolder;
   description?: string;
   badge?: string;
   previewVariant: string;
@@ -16,11 +18,9 @@ export interface SectionConfig {
   category: OverlayCategory;
   title: string;
   subtitle: string;
-  folderName: 'Wifi-Icons' | 'Signal-Icons' | 'Icon-Packs' | 'OneUI-7';
+  folderName: AssetFolder;
   icon: string;
   defaultItemId: string;
-  minOneUiVersion?: number;
-  maxOneUiVersion?: number;
 }
 
 export interface SectionState {
@@ -33,7 +33,6 @@ export interface SectionState {
 }
 
 export type ModuleStatus = 'ready' | 'working' | 'idle' | 'error';
-
 export type ThemeMode = 'system' | 'light' | 'dark' | 'monet';
 
 export interface DeviceInfo {

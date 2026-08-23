@@ -35,13 +35,13 @@ export const HeaderCard: React.FC<HeaderCardProps> = ({
         <div className="header-status-indicator">
           <div className="status-dot-pulse" />
           <div className="header-status-text">
-            <h2>{isWorking ? 'Applying Overlays...' : 'OneUI Customizer Ready'}</h2>
+            <h2>{isWorking ? 'Installing LSPosed App...' : 'OneUI Customizer Ready'}</h2>
             <p>
               {isWorking
-                ? 'Updating overlay files & refreshing SystemUI'
+                ? 'Installing the selected app & refreshing SystemUI'
                 : activeCount === 0
-                ? 'No overlays currently active'
-                : `${activeCount} custom overlay${activeCount > 1 ? 's' : ''} applied to SystemUI`}
+                ? 'No LSPosed style currently active'
+                : `${activeCount} LSPosed style${activeCount > 1 ? 's' : ''} active in SystemUI`}
             </p>
           </div>
         </div>
@@ -61,7 +61,7 @@ export const HeaderCard: React.FC<HeaderCardProps> = ({
         </div>
       </div>
 
-      {/* Active Overlays Badges */}
+      {/* Active LSPosed style badges */}
       {activeCount > 0 && (
         <div className="active-overlays-pills">
           {sectionsState.wifi?.enabled && (

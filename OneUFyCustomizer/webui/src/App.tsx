@@ -16,6 +16,7 @@ import {
   toggleSection,
   selectOverlayItem,
   rebootDevice,
+  uninstallAllStyles,
 } from './services/overlayManager';
 import { initWindowInsets, isKsuEnvironment } from './services/ksuBridge';
 import { HeaderCard } from './components/HeaderCard';
@@ -24,7 +25,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { CompatibilityBanner } from './components/CompatibilityBanner';
 import { StatusToast } from './components/StatusToast';
 import { BrandLogo } from './components/BrandLogo';
-import { Power } from 'lucide-react';
+import { Power, Trash2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [status, setStatus] = useState<ModuleStatus>('idle');
@@ -85,7 +86,7 @@ export const App: React.FC = () => {
     }, actionLabel ? 6500 : 3800);
   };
 
-  // Initialize theme, insets, and dynamic overlay scan on mount
+  // Initialize theme, insets, and dynamic LSPosed APK scan on mount
   useEffect(() => {
     initWindowInsets();
 
@@ -132,6 +133,33 @@ export const App: React.FC = () => {
     await rebootDevice();
   };
 
+  const handleUninstallAll = async () => {
+    const confirmed = window.confirm(
+      'This will uninstall every OneUFy LSPosed style app found in the module assets and clear all saved selections. Continue?'
+    );
+    if (!confirmed) return;
+
+    try {
+      setStatus('working');
+      const result = await uninstallAllStyles();
+      setSectionsState((prev) => ({
+        wifi: { ...prev.wifi, enabled: false, selectedId: null, selectedName: null, selectedFilename: null },
+        signal: { ...prev.signal, enabled: false, selectedId: null, selectedName: null, selectedFilename: null },
+        icons: { ...prev.icons, enabled: false, selectedId: null, selectedName: null, selectedFilename: null },
+      }));
+      setStatus('ready');
+      addToast(
+        'Cleanup Complete',
+        `Removed ${result.removed} LSPosed app${result.removed === 1 ? '' : 's'}${result.failed ? `; ${result.failed} could not be removed` : ''}. SystemUI restarted.`,
+        result.failed ? 'warning' : 'success'
+      );
+    } catch (err) {
+      console.error('Cleanup error:', err);
+      setStatus('error');
+      addToast('Cleanup Failed', 'Could not uninstall all LSPosed style apps.', 'error');
+    }
+  };
+
   // Preview Mode One UI Version Switcher
   const handleTogglePreviewOneUiVersion = async () => {
     if (!deviceInfo) return;
@@ -160,7 +188,7 @@ export const App: React.FC = () => {
     );
   };
 
-  // Master Section Toggle Handler
+  // Master section handler: installs or disables the selected LSPosed APK
   const handleToggleSection = async (category: OverlayCategory, enabled: boolean) => {
     try {
       setStatus('working');
@@ -170,17 +198,24 @@ export const App: React.FC = () => {
 
       const selectedName = res.updatedStates[category].selectedName || 'Overlay';
       if (enabled) {
+        const activationNote = res.activationStatus === 'activated'
+          ? 'LSPosed was enabled with com.android.systemui scope.'
+          : res.activationStatus === 'cli-missing'
+          ? 'LSPosed CLI is unavailable; enable it manually in LSPosed Manager Settings.'
+          : res.activationStatus === 'cli-disabled'
+          ? 'LSPosed CLI is not enabled; enable CLI once in LSPosed Manager Settings.'
+          : 'The installed package could not be identified; enable it manually in LSPosed Manager.';
         addToast(
-          'Overlay Enabled',
-          `Applied '${selectedName}'. Reboot device to activate.`,
-          'success',
-          'Reboot Now',
+          res.activationStatus === 'activated' ? 'LSPosed Activated' : 'App Installed - Manual Step Needed',
+          `Installed '${selectedName}'. ${activationNote}`,
+          res.activationStatus === 'activated' ? 'success' : 'warning',
+          'Restart SystemUI',
           handleReboot
         );
       } else {
         addToast(
-          'Overlay Disabled',
-          `Turned off overlay. Reboot device to restore default.`,
+          'LSPosed App Disabled',
+          `Disabled '${selectedName}'. Restart SystemUI to restore the default.`,
           'info',
           'Reboot Now',
           handleReboot
@@ -189,7 +224,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('Toggle error:', err);
       setStatus('error');
-      addToast('Error', 'Failed to toggle section overlay', 'error');
+      addToast('Error', 'Failed to install or update the LSPosed app', 'error');
     }
   };
 
@@ -201,42 +236,35 @@ export const App: React.FC = () => {
       setSectionsState(res.updatedStates);
       setStatus('ready');
 
-      const isEnabled = sectionsState[item.category]?.enabled;
-      if (isEnabled) {
-        addToast(
-          'Overlay Switched',
-          `Selected '${item.name}'. Reboot your device to apply changes.`,
-          'success',
-          'Reboot Now',
-          handleReboot
-        );
-      } else {
-        addToast(
-          'Selection Saved',
-          `'${item.name}' selected. Enable the toggle & reboot to apply.`,
-          'info'
-        );
-      }
+      const activationNote = res.activationStatus === 'activated'
+        ? 'LSPosed was enabled with com.android.systemui scope.'
+        : res.activationStatus === 'cli-missing'
+        ? 'LSPosed CLI is unavailable; enable it manually in LSPosed Manager Settings.'
+        : res.activationStatus === 'cli-disabled'
+        ? 'LSPosed CLI is not enabled; enable CLI once in LSPosed Manager Settings.'
+        : 'The installed package could not be identified; enable it manually in LSPosed Manager.';
+      addToast(
+        res.activationStatus === 'activated' ? 'LSPosed Activated' : 'App Installed - Manual Step Needed',
+        `Installed '${item.name}' and restarted SystemUI. ${activationNote}`,
+        res.activationStatus === 'activated' ? 'success' : 'warning',
+        'Reboot Now',
+        handleReboot
+      );
     } catch (err) {
       console.error('Item selection error:', err);
       setStatus('error');
-      addToast('Error', 'Failed to select overlay', 'error');
+      addToast('Error', 'Failed to install the selected LSPosed app', 'error');
     }
   };
 
-  // Filter sections: Hide legacy Icon Packs on One UI 7+
+  // SECTION_CONFIGS is already ordered: Icon Pack -> Wi-Fi -> Signal
   const isOneUi7Plus =
     !deviceInfo ||
     !deviceInfo.isSamsung ||
     deviceInfo.oneUiNumeric === undefined ||
     deviceInfo.oneUiNumeric >= 7.0;
 
-  const visibleConfigs = SECTION_CONFIGS.filter((config) => {
-    if (isOneUi7Plus && config.maxOneUiVersion !== undefined && config.maxOneUiVersion < 7.0) {
-      return false; // Hide legacy Icon Packs on One UI 7+
-    }
-    return true;
-  });
+  const visibleConfigs = SECTION_CONFIGS;
 
   const availableCategories = visibleConfigs.map((c) => c.category);
 
@@ -259,6 +287,15 @@ export const App: React.FC = () => {
         </div>
 
         <div className="top-bar-actions">
+          <button
+            className="icon-button cleanup-btn"
+            onClick={handleUninstallAll}
+            title="Uninstall all OneUFy LSPosed apps"
+            disabled={status === 'working'}
+            aria-label="Uninstall all OneUFy LSPosed apps"
+          >
+            <Trash2 size={18} />
+          </button>
           <button
             className="icon-button reboot-btn"
             onClick={handleReboot}
@@ -286,7 +323,7 @@ export const App: React.FC = () => {
         <CompatibilityBanner oneUiVersion={deviceInfo?.oneUiVersion || 'One UI 7.0'} />
       )}
 
-      {/* Categorized Sections: Wi-Fi, Signal, (Icon Packs on legacy) */}
+      {/* Categorized Sections: Icon Pack, Wi-Fi, Signal */}
       {visibleConfigs.map((config) => (
         <SectionCard
           key={config.category}
