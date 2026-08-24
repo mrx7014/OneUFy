@@ -185,5 +185,7 @@ Big Thanks For [ZG089](https://github.com/ZG089).
 Built on [PixelStatusBar - Project Chiper+](https://t.me/projectcipherplus/64)
 
 ## Links
+
+- [MRX's Channel](https://t.me/mrxsspace]
 - [Releases](https://github.com/mrx7014/OneUFy/releases)
 - [Issues](https://github.com/mrx7014/OneUFy/issues)
